@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop Admin</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- ===== Login ===== -->
+  <section id="loginView" class="login hidden">
+    <form id="loginForm" class="login-card" autocomplete="off">
+      <div class="logo">S</div>
+      <h1>Shop Admin</h1>
+      <p class="muted">Enter the admin key from your <code>.env</code> file (<code>ADMIN_API_KEY</code>).</p>
+      <label for="loginKey">Admin key</label>
+      <input id="loginKey" type="password" placeholder="Your admin key" required>
+      <p id="loginError" class="error hidden"></p>
+      <button class="btn primary block" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <!-- ===== App ===== -->
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="logo small">S</span> Shop Admin</div>
+      <nav id="nav">
+        <button data-view="dashboard" class="active">Dashboard</button>
+        <button data-view="products">Products</button>
+        <button data-view="categories">Categories</button>
+      </nav>
+      <button id="logoutBtn" class="btn ghost">Sign out</button>
+    </aside>
+
+    <main>
+      <section id="view-dashboard" class="view"></section>
+
+      <section id="view-products" class="view hidden">
+        <div class="view-head">
+          <h1>Products</h1>
+          <button id="addProductBtn" class="btn primary">+ Add product</button>
+        </div>
+        <div class="toolbar">
+          <input id="searchInput" type="search" placeholder="Search products…">
+          <select id="categoryFilter"></select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th></th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr>
+            </thead>
+            <tbody id="productsBody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button id="prevPage" class="btn small">← Previous</button>
+          <span id="pageInfo" class="muted"></span>
+          <button id="nextPage" class="btn small">Next →</button>
+        </div>
+      </section>
+
+      <section id="view-categories" class="view hidden">
+        <div class="view-head">
+          <h1>Categories</h1>
+          <button id="addCategoryBtn" class="btn primary">+ Add category</button>
+        </div>
+        <div id="categoriesList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== Product dialog ===== -->
+  <dialog id="productDialog">
+    <form id="productForm" novalidate>
+      <h2 id="productDialogTitle">Add product</h2>
+
+      <label for="pTitle">Title</label>
+      <input id="pTitle" type="text" maxlength="255">
+
+      <label for="pDescription">Description</label>
+      <textarea id="pDescription" rows="3"></textarea>
+
+      <div class="row">
+        <div><label for="pPrice">Price ($)</label><input id="pPrice" type="number" min="0" step="0.01"></div>
+        <div><label for="pDiscount">Discount price ($)</label><input id="pDiscount" type="number" min="0" step="0.01" placeholder="optional"></div>
+        <div><label for="pStock">Stock</label><input id="pStock" type="number" min="0" step="1" value="0"></div>
+      </div>
+
+      <div class="row">
+        <div><label for="pCategory">Category</label><select id="pCategory"></select></div>
+        <div><label for="pBrand">Brand</label><input id="pBrand" type="text" maxlength="100"></div>
+      </div>
+
+      <label>Photos</label>
+      <div id="imageList" class="images"></div>
+      <div class="inline">
+        <label class="btn small file-btn">Upload photo<input id="uploadInput" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+        <input id="imageUrlInput" type="url" placeholder="…or paste an image link (https://…)">
+        <button id="addImageUrlBtn" class="btn small" type="button">Add link</button>
+      </div>
+      <p class="muted small">The first photo is the main one. JPG, PNG or WebP, up to 5 MB each.</p>
+
+      <label>Specifications <span class="muted small">(size, color, wattage, weight…)</span></label>
+      <div id="attrList"></div>
+      <button id="addAttrBtn" class="btn small" type="button">+ Add specification</button>
+      <p class="muted small">Separate several values with commas, e.g. <code>Black, Silver</code>.</p>
+
+      <p id="formError" class="error hidden"></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" data-close="productDialog">Cancel</button>
+        <button id="saveProductBtn" class="btn primary" type="submit">Save product</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Category dialog ===== -->
+  <dialog id="categoryDialog">
+    <form id="categoryForm" novalidate>
+      <h2>Add category</h2>
+      <label for="cName">Name</label>
+      <input id="cName" type="text" maxlength="100">
+      <label for="cParent">Parent category</label>
+      <select id="cParent"></select>
+      <p id="categoryError" class="error hidden"></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" data-close="categoryDialog">Cancel</button>
+        <button class="btn primary" type="submit">Save category</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts"></div>
+
+  <script src="helpers.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

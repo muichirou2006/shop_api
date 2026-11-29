@@ -7,6 +7,13 @@ const attributeValue = z.union([
   z.array(z.union([z.string().max(100), z.number()])).max(50),
 ]);
 
+const imageRef = z
+  .string()
+  .max(2048)
+  .refine((v) => /^https?:\/\/\S+$/.test(v) || /^\/images\/[\w.\-]+$/.test(v), {
+    message: 'must be an http(s) URL or a path like /images/photo.jpg',
+  });
+
 const idParams = z.object({
   id: z.coerce.number().int().positive(),
 });
@@ -26,33 +33,34 @@ const listQuery = z
     { message: 'min_price must be less than or equal to max_price', path: ['min_price'] },
   );
 
-const createBody = z
-  .object({
-    title: z.string().trim().min(2).max(255),
-    description: z.string().trim().min(1).max(10000),
-    price: z.number().positive().max(99999999.99),
-    discount_price: z.number().positive().max(99999999.99).nullable().optional(),
-    category_id: z.number().int().positive(),
-    brand: z.string().trim().max(100).default(''),
-    stock: z.number().int().min(0).max(1000000).default(0),
-    images: z
-      .array(
-        z
-          .string()
-          .max(2048)
-          .refine((v) => /^https?:\/\/\S+$/.test(v) || /^\/images\/[\w.\-]+$/.test(v), {
-            message: 'must be an http(s) URL or a path like /images/photo.jpg',
-          }),
-      )
-      .max(10)
-      .default([]),
-    status: z.enum(['active', 'out_of_stock']).optional(),
-    attributes: z.record(z.string().min(1).max(50), attributeValue).default({}),
-  })
-  .strict() // reject unknown fields (e.g. ratings, review_count are server-managed)
-  .refine((d) => d.discount_price == null || d.discount_price < d.price, {
-    message: 'discount_price must be lower than price',
-    path: ['discount_price'],
-  });
+const productFields = z.object({
+  title: z.string().trim().min(2).max(255),
+  description: z.string().trim().min(1).max(10000),
+  price: z.number().positive().max(99999999.99),
+  discount_price: z.number().positive().max(99999999.99).nullable().optional(),
+  category_id: z.number().int().positive(),
+  brand: z.string().trim().max(100).default(''),
+  stock: z.number().int().min(0).max(1000000).default(0),
+  images: z.array(imageRef).max(10).default([]),
+  status: z.enum(['active', 'out_of_stock']).optional(),
+  attributes: z.record(z.string().min(1).max(50), attributeValue).default({}),
+});
 
-module.exports = { idParams, listQuery, createBody };
+const discountBelowPrice = {
+  check: (d) => d.discount_price == null || d.price === undefined || d.discount_price < d.price,
+  options: { message: 'discount_price must be lower than price', path: ['discount_price'] },
+};
+
+// Strict: unknown fields (ratings, review_count, slug...) are rejected.
+const createBody = productFields
+  .strict()
+  .refine(discountBelowPrice.check, discountBelowPrice.options);
+
+// Partial: send only the fields you want to change.
+const updateBody = productFields
+  .partial()
+  .strict()
+  .refine((d) => Object.keys(d).length > 0, { message: 'Send at least one field to update' })
+  .refine(discountBelowPrice.check, discountBelowPrice.options);
+
+module.exports = { idParams, listQuery, createBody, updateBody };

@@ -147,4 +147,55 @@ async function createProduct(input) {
   throw new AppError(500, 'Could not generate a unique slug');
 }
 
-module.exports = { listProducts, getProductById, createProduct };
+const UPDATABLE_JSON = new Set(['images', 'attributes']);
+
+async function updateProduct(id, input) {
+  const [rows] = await pool.query(
+    'SELECT price, discount_price, stock, status FROM products WHERE id = ? LIMIT 1',
+    [id],
+  );
+  if (rows.length === 0) throw new AppError(404, 'Product not found');
+  const current = rows[0];
+
+  if (input.category_id !== undefined && !(await categoryExists(input.category_id))) {
+    throw new AppError(400, 'Validation failed', [
+      { in: 'body', field: 'category_id', message: 'Category does not exist' },
+    ]);
+  }
+
+  // Cross-field rule needs the stored values when only one of them is sent.
+  const price = input.price ?? current.price;
+  const discount = input.discount_price !== undefined ? input.discount_price : current.discount_price;
+  if (discount != null && discount >= price) {
+    throw new AppError(400, 'Validation failed', [
+      { in: 'body', field: 'discount_price', message: 'discount_price must be lower than price' },
+    ]);
+  }
+
+  // Stock 0 always means out of stock; adding stock again re-activates the product.
+  const stock = input.stock ?? current.stock;
+  let status = input.status ?? current.status;
+  if (stock === 0) status = 'out_of_stock';
+  else if (input.status === undefined && input.stock !== undefined) status = 'active';
+
+  const columns = ['title', 'description', 'price', 'discount_price', 'category_id', 'brand', 'stock', 'images', 'attributes'];
+  const sets = [];
+  const params = [];
+  for (const column of columns) {
+    if (input[column] === undefined) continue;
+    sets.push(`${column} = ?`);
+    params.push(UPDATABLE_JSON.has(column) ? JSON.stringify(input[column]) : input[column]);
+  }
+  sets.push('status = ?');
+  params.push(status);
+
+  await pool.query(`UPDATE products SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
+  return getProductById(id);
+}
+
+async function deleteProduct(id) {
+  const [result] = await pool.query('DELETE FROM products WHERE id = ?', [id]);
+  if (result.affectedRows === 0) throw new AppError(404, 'Product not found');
+}
+
+module.exports = { listProducts, getProductById, createProduct, updateProduct, deleteProduct };

@@ -18,6 +18,9 @@ function errorHandler(err, req, res, next) {
   } else if (err.type === 'entity.parse.failed') {
     status = 400;
     message = 'Malformed JSON body';
+  } else if (err.name === 'MulterError') {
+    status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    message = err.code === 'LIMIT_FILE_SIZE' ? 'Image is too large (max 5 MB)' : 'Upload failed';
   } else if (err.type === 'entity.too.large') {
     status = 413;
     message = 'Request body too large';

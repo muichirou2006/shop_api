@@ -14,7 +14,20 @@ const app = express();
 const origins = env.corsOrigin === '*' ? '*' : env.corsOrigin.split(',').map((o) => o.trim());
 
 app.disable('x-powered-by');
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        // Product photos may come from any website, so the dashboard has to show them.
+        'img-src': ["'self'", 'data:', 'blob:', 'https:', 'http:'],
+        // Not needed here, and it would break images when the API runs over plain http.
+        'upgrade-insecure-requests': null,
+      },
+    },
+  }),
+);
 app.use(cors({ origin: origins }));
 app.use(express.json({ limit: '100kb' }));
 if (!env.isTest) app.use(morgan(env.isProd ? 'combined' : 'dev'));
@@ -24,6 +37,9 @@ app.use(
   '/images',
   express.static(path.join(__dirname, '..', 'public', 'images'), { maxAge: '7d' }),
 );
+
+// Admin dashboard (plain HTML/CSS/JS): http://localhost:3000/admin/
+app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
 
 app.use(
   '/api',
