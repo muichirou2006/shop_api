@@ -28,3 +28,13 @@ exports.create = asyncHandler(async (req, res) => {
     .location(`/api/v1/products/${product.id}`)
     .json({ data: withAbsoluteImages(product, baseUrlOf(req)) });
 });
+
+exports.update = asyncHandler(async (req, res) => {
+  const product = await productService.updateProduct(req.valid.params.id, req.valid.body);
+  res.json({ data: withAbsoluteImages(product, baseUrlOf(req)) });
+});
+
+exports.remove = asyncHandler(async (req, res) => {
+  await productService.deleteProduct(req.valid.params.id);
+  res.status(204).end();
+});
